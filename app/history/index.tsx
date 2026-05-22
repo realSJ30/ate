@@ -5,13 +5,15 @@ import { AvatarRing } from '@/components/avatar/avatar-ring';
 import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { useHistoryStore, type DaySummary } from '@/stores/history-store';
+import { useHistoryDays, type DaySummary } from '@/hooks/use-history-days';
+import { useTodayDate } from '@/hooks/use-today-date';
 import { useTheme } from '@/theme/use-theme';
 
 export default function HistoryList() {
   const router = useRouter();
   const { tokens } = useTheme();
-  const days = useHistoryStore((s) => s.days);
+  const today = useTodayDate();
+  const days = useHistoryDays(7, today);
 
   return (
     <Screen>

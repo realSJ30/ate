@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Flame, History as HistoryIcon, Plus, Utensils } from 'lucide-react-native';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import { Avatar, type AvatarState } from '@/components/avatar/avatar';
 import { LogRow } from '@/components/log/log-row';
@@ -7,17 +8,12 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { useTodayLogStore } from '@/stores/today-log-store';
+import { useTodayDate } from '@/hooks/use-today-date';
+import { dayLabelFor } from '@/lib/dates';
+import { computeStreak } from '@/services/streak/compute-streak';
+import { useLogStore } from '@/stores/log-store';
+import { useSettingsStore } from '@/stores/settings-store';
 import { useTheme } from '@/theme/use-theme';
-
-const STREAK_DAYS = 5;
-const TARGET_LOGS = 3;
-
-const DATE_LABEL = new Date().toLocaleDateString('en-US', {
-  weekday: 'long',
-  month: 'long',
-  day: 'numeric',
-});
 
 function deriveState(logCount: number, target: number): AvatarState {
   if (logCount <= 0) return 'empty';
@@ -34,16 +30,31 @@ const STATE_LABELS: Record<AvatarState, string> = {
 export default function Home() {
   const router = useRouter();
   const { tokens } = useTheme();
-  const entries = useTodayLogStore((s) => s.entries);
+  const today = useTodayDate();
+  const allEntries = useLogStore((s) => s.entries);
+  const dailyTarget = useSettingsStore((s) => s.dailyTarget);
 
-  const logCount = entries.length;
-  const state = deriveState(logCount, TARGET_LOGS);
-  const progress = Math.min(1, logCount / TARGET_LOGS);
+  const todayEntries = useMemo(
+    () => allEntries.filter((e) => e.date === today),
+    [allEntries, today],
+  );
+  const logCount = todayEntries.length;
+  const state = deriveState(logCount, dailyTarget);
+  const progress = Math.min(1, logCount / dailyTarget);
+  const streak = useMemo(() => computeStreak(allEntries, today), [allEntries, today]);
+
+  const dateLabel = useMemo(() => {
+    return new Date(today).toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    });
+  }, [today]);
 
   return (
     <Screen>
       <View className="flex-row items-center justify-between pt-2">
-        <Text variant="eyebrow">{DATE_LABEL}</Text>
+        <Text variant="eyebrow">{dateLabel}</Text>
         <IconButton
           label="History"
           onPress={() => router.push('/history')}
@@ -52,8 +63,8 @@ export default function Home() {
       </View>
 
       <View className="mt-2 flex-row items-center gap-3">
-        <Text variant="display">Today</Text>
-        <StreakBadge days={STREAK_DAYS} />
+        <Text variant="display">{dayLabelFor(today, today)}</Text>
+        {streak > 0 ? <StreakBadge days={streak} /> : null}
       </View>
 
       <View className="mt-6 items-center">
@@ -61,7 +72,7 @@ export default function Home() {
           state={state}
           progress={progress}
           label={STATE_LABELS[state]}
-          sublabel={`${logCount} of ${TARGET_LOGS} logged today`}
+          sublabel={`${logCount} of ${dailyTarget} logged today`}
           size={240}
         />
       </View>
@@ -80,7 +91,7 @@ export default function Home() {
           <EmptyLogs />
         ) : (
           <View className="gap-2">
-            {entries.map((log) => (
+            {todayEntries.map((log) => (
               <LogRow key={log.id} log={log} />
             ))}
           </View>

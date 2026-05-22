@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { Text } from '@/components/ui/text';
-import type { LogEntry } from '@/stores/today-log-store';
+import type { LogEntry } from '@/stores/log-store';
 
 export function LogRow({ log }: { log: LogEntry }) {
   return (

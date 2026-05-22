@@ -6,15 +6,17 @@ import { LogRow } from '@/components/log/log-row';
 import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { useHistoryStore } from '@/stores/history-store';
+import { useDay } from '@/hooks/use-history-days';
+import { useTodayDate } from '@/hooks/use-today-date';
 import { useTheme } from '@/theme/use-theme';
 
 export default function DayDetail() {
   const router = useRouter();
   const { date } = useLocalSearchParams<{ date: string }>();
-  const day = useHistoryStore((s) => s.days.find((d) => d.date === date));
+  const today = useTodayDate();
+  const day = useDay(date ?? '', today);
 
-  if (!day) {
+  if (!date || !day) {
     return (
       <Screen>
         <Header onBack={() => router.back()} title="Not found" />
@@ -23,7 +25,7 @@ export default function DayDetail() {
             Day not found
           </Text>
           <Text variant="label" className="text-center">
-            We couldn&apos;t find logs for {date}.
+            We couldn&apos;t find logs for {date ?? 'this date'}.
           </Text>
         </View>
       </Screen>

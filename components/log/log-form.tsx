@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { useTodayLogStore } from '@/stores/today-log-store';
+import { useLogStore } from '@/stores/log-store';
 import { useTheme } from '@/theme/use-theme';
 
 export function LogForm() {
   const router = useRouter();
   const { tokens } = useTheme();
   const [text, setText] = useState('');
-  const addEntry = useTodayLogStore((s) => s.addEntry);
+  const addEntry = useLogStore((s) => s.addEntry);
 
   const trimmed = text.trim();
   const canSave = trimmed.length > 0;
