@@ -1,12 +1,12 @@
 # Ate — Roadmap
 
-> Last updated: 2026-05-22, after the AI reachability spike. Current cursor: **Phase 8 not yet started; AI spike findings in `docs/ai-spike-findings.md`.**
+> Last updated: 2026-05-22, after Phase 8. Current cursor: **Phase 8 shipped; Phase 9 planned, pending real-device AI inference verification.**
 
 ## Status snapshot
 
-UI scaffold is complete end-to-end. The app renders home, log entry modal, history list, and day detail across light and dark modes. Avatar ring animates on progress change. Accessibility pass landed. Typecheck + lint clean.
+UI scaffold is complete end-to-end. Data now **persists** via MMKV — logs survive force-quit, streak + target are derived from real state, history is a derived view over the log store. Apple Intelligence module is in place and reachable; **inference itself is unverified on real hardware**.
 
-**Nothing persists yet.** All data is mocked or in-memory; relaunching the app resets to seed values.
+The app on first install starts truly empty (no seed data). Adding entries populates today + history naturally.
 
 ---
 
@@ -21,6 +21,8 @@ UI scaffold is complete end-to-end. The app renders home, log entry modal, histo
 | 5 | Log entry flow + Zustand | ✅ | `6f4c6fb` |
 | 6 | History list + day detail | ✅ | `6f4c6fb` |
 | 7 | Animation, IconButton, a11y | ✅ | `a56229b` + `d6bc563` + `6f4c6fb` |
+| 8.0 | Apple Intelligence reachability spike | ✅ | `89d3937` |
+| 8 | Persistence + real state derivation | ✅ | `56407a7` |
 
 ### Phase 1 — Design foundations
 Sky-blue palette with light + dark tokens (`indigo`/`snow`/`slate` light · `indigo-bright`/`midnight`/`snow` dark). Finlandica Google Font, 4 weights, `Text.render` patch maps `fontWeight` to the right Lato variant. NativeWind media-based dark mode; `userInterfaceStyle: 'automatic'`.
@@ -32,74 +34,58 @@ Sky-blue palette with light + dark tokens (`indigo`/`snow`/`slate` light · `ind
 SVG circular progress, 0–1 range, rounded line caps, -90° rotation so fill starts at 12 o'clock. State machine: `empty` / `going` / `on-track`. Reanimated `withTiming` (600ms) on `strokeDashoffset` when progress changes. Arc color snaps on state transition (going → on-track flips indigo to mint immediately while fill animates).
 
 ### Phase 4 — Home screen
-Date eyebrow + History `IconButton` (top-right). "Today" display + streak pill (Flame icon, day count). 240px avatar with state derived from `logCount / TARGET_LOGS`. Primary "Log a meal" CTA with leading Plus icon. Today's logs section with row cards or empty state.
+Date eyebrow + History `IconButton` (top-right). "Today" display + streak pill (Flame icon, day count). 240px avatar with state derived from log count vs target. Primary "Log a meal" CTA with leading Plus icon. Today's logs section with row cards or empty state.
 
 ### Phase 5 — Log entry flow
-`/log` modal: X close, "Log a meal" heading, multiline TextInput (autofocus), Apple Intelligence hint card with Sparkles icon, "Capture image" outline button (stub), "Save log" primary button (disabled when empty). Save → `addEntry` in `today-log-store` → router.back → home re-renders with the new entry; avatar ring animates to new progress.
+`/log` modal: X close, "Log a meal" heading, multiline TextInput (autofocus), Apple Intelligence hint card with Sparkles icon, "Capture image" outline button (stub), "Save log" primary button (disabled when empty). Save → `addEntry` → router.back → home re-renders with the new entry; avatar ring animates to new progress.
 
 ### Phase 6 — History view
-`/history` list of past 7 days (mocked) with mini-ring rows: 56px ring + day label + sublabel + ChevronRight. Includes a deliberate streak break on Saturday. `/history/[date]` day detail with full 200px avatar + entries list. Stack-only navigation; entered via the History icon on home.
+`/history` list of past 7 days with mini-ring rows: 56px ring + day label + sublabel + ChevronRight. `/history/[date]` day detail with full 200px avatar + entries list. Stack-only navigation; entered via the History icon on home.
 
 ### Phase 7 — Polish pass
 `IconButton` primitive used by Menu/History, X-close, ChevronLeft for consistent press feedback. Reanimated ring fill animation. `accessibilityRole="image"` + composite VoiceOver label on the avatar. ESLint + Prettier clean.
 
+### Phase 8.0 — Apple Intelligence reachability spike
+Custom Expo Module at `modules/apple-intelligence/` wraps `SystemLanguageModel` / `LanguageModelSession`. Build pipeline auto-links it; availability check returns `available: true` on iOS 26.4.1 simulator. Inference fails on simulator (`SensitiveContentAnalysisML` safety pipeline doesn't load there) — expected hardware-bound behavior. Reachability confirmed; **real-device inference verification outstanding**. Spike module + screen retained for Phase 9. Full writeup: [`docs/ai-spike-findings.md`](./docs/ai-spike-findings.md).
+
+### Phase 8 — Persistence + real state derivation
+MMKV-backed Zustand stores via Nitro Modules. Single `log-store` holds all entries; `today-log-store` and `history-store` deleted in favor of derived selector hooks. Entries gain `date: YYYY-MM-DD` computed at JS callsite. `useTodayDate()` hook recomputes via `useFocusEffect` + 60s rollover check. `computeStreak()` is a pure function with grace-period semantics. `settings-store` (also persisted) holds `dailyTarget` and `hasOnboarded`. Migration scaffold (version 1, identity migrate) in place. Bug fix included: `useDay` selector was returning unstable array reference, breaking `useSyncExternalStore` — now selects whole array and filters in useMemo.
+
 ---
 
-## What's mocked or not real yet
+## What's still mocked or not real yet
 
-- `STREAK_DAYS = 5` hard-coded in `app/index.tsx`
-- `TARGET_LOGS = 3` hard-coded in `app/index.tsx`
-- `today-log-store` resets to 2 seed entries on every relaunch
-- `history-store` has 7 hand-rolled days computed from `new Date()` at module load — dates baked at startup
-- Apple Intelligence hint card is decorative; no parsing
+- Apple Intelligence hint card is decorative; no parsing wired up
 - Capture image button is a no-op
-- Date label in home computed once — won't refresh past midnight on a long-running session
-- No edit or delete affordance on entries
-- Menu icon (now `History` Lucide icon) only navigates to /history; no settings yet
+- No edit or delete affordance on entries from the UI (store supports `removeEntry`/`clear`)
+- No settings UI — `dailyTarget` only changeable in code
 
 ---
 
 ## Open architectural decisions
 
-These shape Phase 8 and Phase 9 but aren't decided.
-
-1. **Persistence engine** — chosen: **MMKV** (per session on 2026-05-22). Native-backed, faster than AsyncStorage. Will need its native install + rebuild during Phase 8.
-2. **Apple Intelligence access path** — ✅ **resolved by AI spike**: custom Swift Expo Module wrapping `FoundationModels` works, simulator confirms reachability. Inference itself is unverified on real hardware — needs a device test before Phase 9 ships. See `docs/ai-spike-findings.md`.
+1. **Persistence engine** — ✅ **resolved**: MMKV via Nitro Modules, applied in Phase 8.
+2. **Apple Intelligence access path** — ✅ **partial**: reachability proven; inference unverified on real hardware. Full validation before Phase 9 commits.
 3. **Photo storage** — file system path stored on entry (lean, file lifecycle to manage) vs. base64 inline (simple, bloats storage) vs. dedicated photos dir managed by the app.
-4. **Streak definition** — chosen: **≥1 log per day** (per session on 2026-05-22). Forgiving, matches the "quiet habit mirror" ethos.
+4. **Streak definition** — ✅ **resolved**: ≥1 log per day with grace period (yesterday counts if today empty). Applied in Phase 8.
 
 ---
 
 ## Planned phases
 
-### Phase 8.0 — Apple Intelligence reachability spike  ✅ (no commit yet)
-**Findings:** `FoundationModels` framework imports cleanly into a custom Expo Module; build pipeline auto-links it; availability check returns `available: true` on iOS 26.4.1 simulator. Inference fails on simulator (`SensitiveContentAnalysisML` safety pipeline doesn't load there) — expected hardware-bound behavior. Reachability confirmed; **real-device inference test outstanding before Phase 9 locks scope.**
-
-Module + spike screen kept at `modules/apple-intelligence/` and `app/spike.tsx`. Full writeup: [`docs/ai-spike-findings.md`](./docs/ai-spike-findings.md).
-
-### Phase 8 — Persistence + real state derivation
-**Why first:** every subsequent phase needs data to survive relaunch.
-
-- AsyncStorage-backed persistence behind both stores, single seam swappable for MMKV later
-- Date-aware entries — every log records its `YYYY-MM-DD` date
-- Day rollover handling for long-running sessions
-- `STREAK_DAYS` and `TARGET_LOGS` derived from real state
-- Migration scaffold (versioned payloads)
-
-**Reviewable:** add a log, kill the app, relaunch — log still there. Multi-day usage produces a real streak in the badge.
-
-**Files:** `services/storage/local-storage.ts`, `stores/today-log-store.ts` (persist middleware), `stores/history-store.ts` (rewrite as derived view), `stores/settings-store.ts` (new — for target).
-
 ### Phase 9 — Apple Intelligence meal parsing
-**Why next:** the product's actual differentiator.
+**Prerequisite:** real-device verification that `LanguageModelSession.respond(to:)` works (the simulator can't run the safety pipeline). Roughly 1 hour on an iPhone 15 Pro / 16 / 17.
 
-- **Research spike first** (~half day) to validate `LanguageModelSession` is reachable via custom Expo Module
-- Parse on save: extract meal kind, detected foods, weight descriptor
-- Show parsed result as tags on the log row
-- Failure modes: model unavailable → silently skip; user never blocked
-- Settings toggle: AI parsing on/off
+Once verified:
+- Parse on save: extract `mealKind` (breakfast/lunch/dinner/snack), `foods[]`, `quality` (light/balanced/heavy) using a `@Generable` Swift struct
+- Persist parsed result on the entry (`aiAssessment` field, store version bumps to 2 with a migration that maps v1 → v2)
+- Show parsed result as tags on the log row (small pills under the time chip)
+- Graceful degradation: model unavailable / device too old → entry saves as plain text, no AI tags
+- Settings toggle (lands in Phase 11): AI parsing on/off
 
-**Files:** `modules/expo-apple-intelligence/` (native), `services/ai/meal-parser.ts`, integration into `today-log-store` + `log-form` + `log-row`.
+**Open question for review:** does AI quality assessment **drive** the avatar state (replacing the count-based `empty`/`going`/`on-track`), or **augment** it (count drives state, quality adds a sub-signal like color tint or sublabel)?
+
+**Files:** `modules/apple-intelligence/ios/AppleIntelligenceModule.swift` (extend with `@Generable` types), `services/ai/meal-parser.ts`, `stores/log-store.ts` (v2 migration + `aiAssessment` field), `components/log/log-row.tsx` (render tags), `components/log/log-form.tsx` (call parse on save).
 
 ### Phase 10 — Photo capture
 - `expo-image-picker` camera + library
@@ -136,7 +122,7 @@ After Phase 8, Phases 9 / 10 / 11 are independent and can reorder or parallelize
 
 ## Suggested next move
 
-Phase 9 research spike first (half day) to validate Apple Intelligence is reachable from RN before committing to the AI-as-differentiator framing. If reachable, Phase 8 (persistence) starts. If not, we revise the README's "on-device food analysis" claim and re-prioritize.
+Phase 9 — but **only after** a real-device pass with the existing `/spike` screen to confirm `LanguageModelSession.respond(to:)` actually returns content. If yes, proceed with the structured-output (`@Generable`) implementation. If no, escalate before sinking more time.
 
 ---
 
