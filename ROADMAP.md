@@ -1,6 +1,6 @@
 # Ate — Roadmap
 
-> Last updated: 2026-05-22, after Phase 7. Current cursor: **between Phase 7 (shipped) and Phase 8 (planned, not started).**
+> Last updated: 2026-05-22, after the AI reachability spike. Current cursor: **Phase 8 not yet started; AI spike findings in `docs/ai-spike-findings.md`.**
 
 ## Status snapshot
 
@@ -63,14 +63,19 @@ Date eyebrow + History `IconButton` (top-right). "Today" display + streak pill (
 
 These shape Phase 8 and Phase 9 but aren't decided.
 
-1. **Persistence engine** — AsyncStorage (simple JSON, default Expo path) vs. MMKV (faster, native-backed) vs. `expo-sqlite` (relational). For a few hundred meal logs, AsyncStorage is sufficient. MMKV is a small upgrade. SQLite is overkill until history queries need it.
-2. **Apple Intelligence access path** — no official Expo wrapper for iOS 26's Foundation Models. Almost certainly needs a custom Swift Expo Module. **Has not been validated as reachable from RN.** Recommend half-day research spike before committing Phase 9.
-3. **Photo storage** — file system path stored on entry (lean, file lifecycle to manage) vs. base64 inline (simple, bloats AsyncStorage) vs. dedicated photos dir managed by the app.
-4. **Streak definition** — "consecutive days with ≥1 log" (forgiving) vs. "consecutive days that hit the target" (strict).
+1. **Persistence engine** — chosen: **MMKV** (per session on 2026-05-22). Native-backed, faster than AsyncStorage. Will need its native install + rebuild during Phase 8.
+2. **Apple Intelligence access path** — ✅ **resolved by AI spike**: custom Swift Expo Module wrapping `FoundationModels` works, simulator confirms reachability. Inference itself is unverified on real hardware — needs a device test before Phase 9 ships. See `docs/ai-spike-findings.md`.
+3. **Photo storage** — file system path stored on entry (lean, file lifecycle to manage) vs. base64 inline (simple, bloats storage) vs. dedicated photos dir managed by the app.
+4. **Streak definition** — chosen: **≥1 log per day** (per session on 2026-05-22). Forgiving, matches the "quiet habit mirror" ethos.
 
 ---
 
 ## Planned phases
+
+### Phase 8.0 — Apple Intelligence reachability spike  ✅ (no commit yet)
+**Findings:** `FoundationModels` framework imports cleanly into a custom Expo Module; build pipeline auto-links it; availability check returns `available: true` on iOS 26.4.1 simulator. Inference fails on simulator (`SensitiveContentAnalysisML` safety pipeline doesn't load there) — expected hardware-bound behavior. Reachability confirmed; **real-device inference test outstanding before Phase 9 locks scope.**
+
+Module + spike screen kept at `modules/apple-intelligence/` and `app/spike.tsx`. Full writeup: [`docs/ai-spike-findings.md`](./docs/ai-spike-findings.md).
 
 ### Phase 8 — Persistence + real state derivation
 **Why first:** every subsequent phase needs data to survive relaunch.

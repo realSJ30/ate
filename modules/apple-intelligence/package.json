@@ -1,0 +1,7 @@
+{
+  "name": "apple-intelligence",
+  "version": "0.1.0",
+  "description": "Spike: local Expo module bridging RN to iOS 26 Foundation Models",
+  "main": "src/index.ts",
+  "private": true
+}
