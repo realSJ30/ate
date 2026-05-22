@@ -6,7 +6,7 @@ const config: ExpoConfig = {
   version: '0.1.0',
   orientation: 'portrait',
   scheme: 'ate',
-  userInterfaceStyle: 'light',
+  userInterfaceStyle: 'automatic',
   newArchEnabled: true,
   owner: 'nomadsj',
   icon: './assets/images/icon.png',
