@@ -16,6 +16,8 @@ Food is personal. Nothing leaves your phone — no account, no cloud sync, no an
 
 Early skeleton. iOS first; Android (with a non-Apple AI backend) will follow once the iOS path is stable.
 
+See [ROADMAP.md](./ROADMAP.md) for completed phases, what's mocked, and what's next.
+
 ## Stack
 
 Expo · React Native · TypeScript · Expo Router · NativeWind · Apple Intelligence (iOS 18+).
