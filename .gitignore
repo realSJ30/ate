@@ -1,6 +1,9 @@
 node_modules/
 .expo/
 dist/
+ios/
+android/
+.agents/
 .env
 .env.local
 npm-debug.log*

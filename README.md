@@ -1,6 +1,6 @@
 # Ate
 
-Ate is a casual, local-first meal awareness companion built with Expo, React Native, TypeScript, Expo Router, Supabase, Zustand, React Query, NativeWind, React Hook Form, Zod, and AsyncStorage.
+Expo + React Native + TypeScript skeleton with Expo Router and NativeWind.
 
 ## Start
 
@@ -9,4 +9,4 @@ npm install
 npm run start
 ```
 
-Guest mode works without Supabase credentials. Add `.env.local` from `.env.example` when account sync is ready.
+iOS native project is not committed — run `npx expo prebuild --platform ios` before `npm run ios`.
