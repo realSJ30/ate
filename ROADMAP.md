@@ -1,6 +1,6 @@
 # Ate — Roadmap
 
-> Last updated: 2026-05-22, after Phase 8. Current cursor: **Phase 8 shipped; Phase 9 planned, pending real-device AI inference verification.**
+> Last updated: 2026-05-22, after Phase 8. Current cursor: **Phase 8 shipped; Phase 9 paused pending real-device access; Phase 10 or 11 picked up next.**
 
 ## Status snapshot
 
@@ -73,19 +73,18 @@ MMKV-backed Zustand stores via Nitro Modules. Single `log-store` holds all entri
 
 ## Planned phases
 
-### Phase 9 — Apple Intelligence meal parsing
-**Prerequisite:** real-device verification that `LanguageModelSession.respond(to:)` works (the simulator can't run the safety pipeline). Roughly 1 hour on an iPhone 15 Pro / 16 / 17.
+### Phase 9 — Apple Intelligence meal parsing  ⏸ PAUSED
+**Status:** Deferred pending real-device access. The simulator can't validate inference (safety pipeline doesn't load there), so we don't ship AI code until we can confirm `LanguageModelSession.respond(to:)` works on real silicon. The Phase 8.0 spike confirmed reachability and the build pipeline; the actual feature work waits.
 
-Once verified:
-- Parse on save: extract `mealKind` (breakfast/lunch/dinner/snack), `foods[]`, `quality` (light/balanced/heavy) using a `@Generable` Swift struct
-- Persist parsed result on the entry (`aiAssessment` field, store version bumps to 2 with a migration that maps v1 → v2)
-- Show parsed result as tags on the log row (small pills under the time chip)
-- Graceful degradation: model unavailable / device too old → entry saves as plain text, no AI tags
-- Settings toggle (lands in Phase 11): AI parsing on/off
+When resumed, planned scope:
+- Extend `modules/apple-intelligence/ios/AppleIntelligenceModule.swift` with a `parseMeal(text)` async function using `@Generable` Swift macro for structured output (`mealKind`, `foods[]`, `quality`, `rationale`)
+- `services/ai/meal-parser.ts` JS wrapper with graceful degradation (returns `null` if AI unavailable)
+- `stores/log-store.ts` bumps to version 2 with optional `aiAssessment` field; identity migration v1 → v2
+- Save flow: optimistic — entry saves immediately, AI parses in background, tags appear when ready
+- Log row gains a thin row of pills: meal kind + color-coded quality (light=mint, balanced=indigo, heavy=coral)
+- **Decision (chosen 2026-05-22):** AI quality *augments* count-based avatar state, doesn't replace it. Tint of ring arc shifts toward coral on heavy days, toward mint on light days.
 
-**Open question for review:** does AI quality assessment **drive** the avatar state (replacing the count-based `empty`/`going`/`on-track`), or **augment** it (count drives state, quality adds a sub-signal like color tint or sublabel)?
-
-**Files:** `modules/apple-intelligence/ios/AppleIntelligenceModule.swift` (extend with `@Generable` types), `services/ai/meal-parser.ts`, `stores/log-store.ts` (v2 migration + `aiAssessment` field), `components/log/log-row.tsx` (render tags), `components/log/log-form.tsx` (call parse on save).
+**Prerequisite to resume:** real-device test on iPhone 15 Pro / 16 / 17 with Apple Intelligence enabled. Re-run `/spike` screen; if `respondTo` returns content, proceed. Resume by reading `docs/ai-spike-findings.md` for context.
 
 ### Phase 10 — Photo capture
 - `expo-image-picker` camera + library
@@ -122,7 +121,9 @@ After Phase 8, Phases 9 / 10 / 11 are independent and can reorder or parallelize
 
 ## Suggested next move
 
-Phase 9 — but **only after** a real-device pass with the existing `/spike` screen to confirm `LanguageModelSession.respond(to:)` actually returns content. If yes, proceed with the structured-output (`@Generable`) implementation. If no, escalate before sinking more time.
+Phase 9 paused. Next up: **Phase 10 (photos)** or **Phase 11 (settings + onboarding)** — both independent of each other and of Phase 9. Pick whichever feels more impactful; both unblock distinct improvements:
+- Phase 10 closes the loop on the existing Capture image stub. Pure feature add, no migration concerns.
+- Phase 11 surfaces the daily target as a user-controllable setting and adds a proper first-launch experience. More "feels like a product" gains.
 
 ---
 
